@@ -64,7 +64,7 @@ Screenshots of the game will be added here.
 
 ## 📦 Releases
 
-Download the latest playable Android version from the [GitHub Releases](YOUR-GITHUB-RELEASE-LINK) page.
+Download the latest playable Android version from the [GitHub Releases](https://github.com/StPandu/CatSudoku/releases/tag/v1.0.0) page.
 
 Each release contains the corresponding APK build.
 
