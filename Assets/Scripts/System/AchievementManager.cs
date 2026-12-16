@@ -31,6 +31,28 @@ public class AchievementManager : MonoBehaviour
         Flawless
     }
 
+    public const float SpeedrunBronzeSeconds = 240f;
+    public const float SpeedrunSilverSeconds = 120f;
+    public const float SpeedrunGoldSeconds = 90f;
+    public const float FlawlessSeconds = 120f;
+
+    // A level-1 time target stretched to the given level's difficulty.
+    public static float TargetSeconds(float baseSeconds, int level)
+    {
+        return baseSeconds * DifficultySettings.GetTimeScale(level);
+    }
+
+    // 280 -> "4m 40s", 120 -> "2m", 45 -> "45s"
+    public static string FormatDuration(float seconds)
+    {
+        int total = Mathf.RoundToInt(seconds);
+        int minutes = total / 60;
+        int secs = total % 60;
+
+        if (minutes == 0) return $"{secs}s";
+        return secs == 0 ? $"{minutes}m" : $"{minutes}m {secs}s";
+    }
+
     public List<Achievement> allAchievements = new List<Achievement>();
     public List<AchievementItem> achievementItems;
 
@@ -89,16 +111,17 @@ public class AchievementManager : MonoBehaviour
             UnlockAchievement("level_progress", 0);
     }
 
-    public void CheckSpeedrunAchievement(float timeTaken, bool usedHint)
+    // 'level' is the level that was just completed: harder levels get longer time targets.
+    public void CheckSpeedrunAchievement(float timeTaken, bool usedHint, int level)
     {
         if(usedHint)
             return;
 
-        if (timeTaken <= 90)
+        if (timeTaken <= TargetSeconds(SpeedrunGoldSeconds, level))
             UnlockAchievement("speedrun", 3);
-        else if (timeTaken <= 120)
+        else if (timeTaken <= TargetSeconds(SpeedrunSilverSeconds, level))
             UnlockAchievement("speedrun", 2);
-        else if (timeTaken <= 240)
+        else if (timeTaken <= TargetSeconds(SpeedrunBronzeSeconds, level))
             UnlockAchievement("speedrun", 1);
         else
             UnlockAchievement("speedrun", 0);
@@ -145,34 +168,34 @@ public class AchievementManager : MonoBehaviour
         CheckButtonClickAchievement(buttonId);
     }
 
-    public void OnLevelCompleted(bool usedHint, bool usedUndo, float timeTaken, int dailyLevelsCompleted, int repeatPlayCount)
-{
-    if (!usedHint)
-        UnlockAchievement("no_hint", 1);
-
-    if (!usedUndo)
-        UnlockAchievement("no_undo", 1);
-
-    CheckSpeedrunAchievement(timeTaken, usedHint);
-    CheckDailyLevelsAchievement(dailyLevelsCompleted);
-    CheckRepeatPlayAchievement(repeatPlayCount);
-
-    // Flawless = no hint, no undo, under 2 minutes
-    if (!usedHint && !usedUndo && timeTaken <= 120f)
-        UnlockAchievement("flawless", 1);
-}
-
-
-    public void CheckFlawlessAchievement(bool usedHint, bool usedUndo, float completionTime)
-{
-    if (!usedHint && !usedUndo && completionTime <= 120f)
+    // 'level' is the level that was just completed (used to scale the time targets).
+    public void OnLevelCompleted(bool usedHint, bool usedUndo, float timeTaken, int dailyLevelsCompleted, int repeatPlayCount, int level)
     {
-        UnlockAchievement("flawless", 1);
+        if (!usedHint)
+            UnlockAchievement("no_hint", 1);
+
+        if (!usedUndo)
+            UnlockAchievement("no_undo", 1);
+
+        CheckSpeedrunAchievement(timeTaken, usedHint, level);
+        CheckDailyLevelsAchievement(dailyLevelsCompleted);
+        CheckRepeatPlayAchievement(repeatPlayCount);
+
+        // Flawless = no hint, no undo, and quick (2 minutes on level 1, more on harder levels)
+        if (!usedHint && !usedUndo && timeTaken <= TargetSeconds(FlawlessSeconds, level))
+            UnlockAchievement("flawless", 1);
     }
-    else
+
+    public void CheckFlawlessAchievement(bool usedHint, bool usedUndo, float completionTime, int level = 1)
     {
-        UnlockAchievement("flawless", 0);
+        if (!usedHint && !usedUndo && completionTime <= TargetSeconds(FlawlessSeconds, level))
+        {
+            UnlockAchievement("flawless", 1);
+        }
+        else
+        {
+            UnlockAchievement("flawless", 0);
+        }
     }
-}
 
 }

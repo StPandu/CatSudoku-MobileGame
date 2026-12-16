@@ -95,7 +95,7 @@ public class AchievementPopupController : MonoBehaviour
                 case "flawless":
                     return achievementStage == 1
                         ? "Perfect run! No hints, no undos, and fast. You are flawless."
-                        : "Complete a level without hints, without undos, and under 2 minutes to unlock.";
+                        : $"Complete a level without hints, without undos, and under {AchievementManager.FormatDuration(AchievementManager.TargetSeconds(AchievementManager.FlawlessSeconds, PlayerPrefs.GetInt("MaxLevel", 1)))} (harder levels give you more time) to unlock.";
                 default:
                     return achievementStage == 1
                         ? $"You have completed the achievement: {achievement.title}!"
@@ -128,19 +128,24 @@ public class AchievementPopupController : MonoBehaviour
                 return $"You have completed {dailyCompleted} daily levels today.\n{nextDailyText}";
 
             case "speedrun":
+    int targetLevel = PlayerPrefs.GetInt("MaxLevel", 1);
+
     float bestNoHintTime = PlayerPrefs.GetFloat("BestSpeedrunNoHintTime", float.MaxValue);
 
     string formattedNoHint = bestNoHintTime == float.MaxValue
         ? "No best time yet."
-        : $"Your Best Time: {Mathf.FloorToInt(bestNoHintTime / 60)}m {Mathf.RoundToInt(bestNoHintTime % 60)}s";
+        : $"Your best, scaled to level {targetLevel} difficulty: {AchievementManager.FormatDuration(bestNoHintTime * DifficultySettings.GetTimeScale(targetLevel))}";
 
     string nextSpeedText = achievementStage switch
     {
-        0 => "Finish a level under 4 minutes for Bronze.",
-        1 => "Finish a level under 2 minutes for Silver.",
-        2 => "Finish a level under 1 minute and 30 seconds for Gold.",
+        0 => $"Finish a level under {AchievementManager.FormatDuration(AchievementManager.TargetSeconds(AchievementManager.SpeedrunBronzeSeconds, targetLevel))} for Bronze.",
+        1 => $"Finish a level under {AchievementManager.FormatDuration(AchievementManager.TargetSeconds(AchievementManager.SpeedrunSilverSeconds, targetLevel))} for Silver.",
+        2 => $"Finish a level under {AchievementManager.FormatDuration(AchievementManager.TargetSeconds(AchievementManager.SpeedrunGoldSeconds, targetLevel))} for Gold.",
         _ => "You have mastered speedrunning!"
     };
+
+    if (achievementStage < 3)
+        nextSpeedText += $"\n(Shown for level {targetLevel}. Harder levels give you more time.)";
 
     return $"{formattedNoHint}\n{nextSpeedText}";
 
